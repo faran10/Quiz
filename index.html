@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>My Simple Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .question {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #218838;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        label {
+            display: block;
+            margin: 10px 0;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        label:hover {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="quiz-container">
+        <div id="login-box">
+            <h1>Welcome to the Quiz</h1>
+            <p>Enter your name to start:</p>
+            <input type="text" id="userNameInput" placeholder="Enter name here...">
+            <button onclick="goToQuiz()">Start Quiz</button>
+        </div>
+
+        <div id="quiz-box" class="hidden">
+            <h2 id="greet-user"></h2>
+            <hr>
+            <div id="questions-list"></div>
+            <button onclick="finishQuiz()">Finish & Download Results</button>
+        </div>
+
+        <div id="thanks-box" class="hidden">
+            <h1>Success!</h1>
+            <p>Your results have been downloaded.</p>
+            <button onclick="location.reload()">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        const myQuestions = [
+            { q: "Which language is used for web styling?", o: ["HTML", "CSS", "Python", "C++"], a: "CSS" },
+            { q: "What is the capital of France?", o: ["Berlin", "Madrid", "Paris", "Rome"], a: "Paris" },
+            { q: "Which tag is used for images?", o: ["<pic>", "<img>", "<src>", "<image>"], a: "<img>" },
+            { q: "Which planet is the 'Red Planet'?", o: ["Earth", "Mars", "Jupiter", "Venus"], a: "Mars" },
+            { q: "What is 10 + 20?", o: ["20", "25", "30", "35"], a: "30" },
+            { q: "Who created the World Wide Web?", o: ["Bill Gates", "Steve Jobs", "Tim Berners-Lee", "Mark Zuckerberg"], a: "Tim Berners-Lee" },
+            { q: "Which is a frontend framework?", o: ["Node.js", "React", "MongoDB", "Express"], a: "React" },
+            { q: "How many bits are in a byte?", o: ["4", "8", "16", "32"], a: "8" },
+            { q: "Which symbol is used for IDs in CSS?", o: [".", "#", "&", "*"], a: "#" },
+            { q: "What is the boiling point of water?", o: ["90°C", "100°C", "110°C", "120°C"], a: "100°C" }
+        ];
+
+        let studentName = "";
+
+        function goToQuiz() {
+            studentName = document.getElementById("userNameInput").value;
+            if (studentName === "") {
+                alert("Please type your name first!");
+            } else {
+                document.getElementById("login-box").classList.add("hidden");
+                document.getElementById("quiz-box").classList.remove("hidden");
+                document.getElementById("greet-user").innerText = "Good luck, " + studentName + "!";
+                showQuestions();
+            }
+        }
+
+        function showQuestions() {
+            const listArea = document.getElementById("questions-list");
+            listArea.innerHTML = "";
+            myQuestions.forEach((item, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question';
+                const p = document.createElement('p');
+                p.innerHTML = `<strong>${index + 1}. ${item.q}</strong>`;
+                questionDiv.appendChild(p);
+
+                item.o.forEach(opt => {
+                    const label = document.createElement('label');
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `q${index}`;
+                    radio.value = opt;
+                    label.appendChild(radio);
+                    label.appendChild(document.createTextNode(" " + opt));
+                    questionDiv.appendChild(label);
+                });
+                listArea.appendChild(questionDiv);
+            });
+        }
+
+        function finishQuiz() {
+            let score = 0;
+            // This is the Standard CSV Header with numbering column
+            let csvContent = "No.,Question,Your Answer,Correct Answer,Status\n";
+
+            for (let i = 0; i < myQuestions.length; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) {
+                    alert("Please answer Question " + (i + 1));
+                    return;
+                }
+
+                const userAnswer = selected.value;
+                const isCorrect = userAnswer === myQuestions[i].a;
+                if (isCorrect) score++;
+
+                // Adding each row with a number at the start
+                csvContent += `${i + 1},"${myQuestions[i].q}","${userAnswer}","${myQuestions[i].a}",${isCorrect ? 'PASS' : 'FAIL'}\n`;
+            }
+
+            csvContent += `\nStudent Name,${studentName}\nTotal Score,${score} out of 10`;
+
+            // Save as .csv to avoid the "File Format Mismatch" error
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `${studentName}_Results.csv`;
+            link.click();
+
+            document.getElementById("quiz-box").classList.add("hidden");
+            document.getElementById("thanks-box").classList.remove("hidden");
+        }
+    </script>
+</body>
+
+</html>
